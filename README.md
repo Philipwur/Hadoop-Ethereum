@@ -36,14 +36,23 @@ The jobs are in `jobs/` and the outputs in `results_2022/`. Part B is a chain of
 
 ## Results
 
-The figures and the discussion are in [`report_2022.pdf`](report_2022.pdf). In short:
+The original discussion is in [`report_2022.pdf`](report_2022.pdf). The figures below are redrawn from the 2022 outputs with `python figures.py`.
 
-- Transactions per month rose from 85,609 in August 2015 to a peak of 33.5 million in January 2018.
-- The contract that received the most value is `0xaa1a6e3e6ef20068f7f8d8c835d2d22fd5116444`, with 8.4 × 10²⁵ Wei, almost twice the second.
-- The largest miner by total block size is `0xea674fdde714fd979de3edf0f56aa9716b898ec8`, with 24 GB, ahead of the second with 15 GB.
-- The mean gas price fell from 160 Gwei in August 2015 to 15 Gwei in June 2019.
-- The mean block grew from about 600 bytes in July 2015 to 25 kB in June 2019, and the mean gas used per block reached 7.1 million.
-- The Constantinople fork left no visible mark on daily transactions or daily gas.
+![Transactions per month and mean value of a transaction](figures/activity.png)
+
+*Transactions per month (a) and the mean value of a transaction (b). Use took off in 2017 and peaked at 33.5 million transactions in January 2018, up from 85,609 in August 2015. Over the same years the mean transaction shrank from hundreds of ether to a few.*
+
+![Top ten contracts and top ten miners](figures/top10.png)
+
+*The ten contracts that received the most ether (a) and the ten miners with the largest total block size (b). The first contract, `0xaa1a6e3e6ef20068f7f8d8c835d2d22fd5116444`, received 84 million ether, almost twice the second. The first miner, `0xea674fdde714fd979de3edf0f56aa9716b898ec8`, produced 24 GB of blocks, ahead of the second with 15 GB.*
+
+![Gas price, block size and gas used per block](figures/gas.png)
+
+*Mean gas price (a), mean block size (b) and mean gas used per block (c), per month. The gas price fell from 160 Gwei in August 2015 to 15 Gwei in June 2019. Blocks grew from about 600 bytes to 25 kB, and the gas used per block levelled off near 7 million in 2018.*
+
+![Daily figures around the Constantinople fork](figures/fork.png)
+
+*Transactions (a), total gas (b) and mean gas price (c) per day in February and March 2019. The dashed line is the Constantinople fork of 28 February. Transactions and gas rise through both months with no step at the fork. The two spikes in (c) are single days on which the mean gas price was more than ten times the usual. The job gives the mean only, so it does not show what caused them.*
 
 ## Running the jobs
 
