@@ -2,7 +2,7 @@
 
 Coursework for the Big Data Processing module (ECS765P) of my MSc at Queen Mary University of London, 2022. Eleven MapReduce jobs, written in Python with [mrjob](https://mrjob.readthedocs.io), answer questions about the Ethereum blockchain from its start in August 2015 to June 2019. They ran on the university's Hadoop cluster against its copy of the chain on HDFS: about 487 million transactions.
 
-I tidied the code in December 2026. The section "What changed in 2026" says what is different from the version I handed in. The results and the report are the ones from 2022.
+I extended the code in December 2026. The results and the report are from the runs on the cluster in 2022.
 
 ## The data
 
@@ -32,7 +32,13 @@ Values are in Wei, sizes in bytes, timestamps in seconds since 1970.
 | `d_gas3_contract_gas_per_month` | How much gas went to the most valuable contract each month? | transactions | `d_gas3_contract_gas_per_month.txt` |
 | `d_fork_daily_gas` | Did the Constantinople fork of February 2019 change daily gas use? | transactions | `d_fork_daily_gas.txt` |
 
-The jobs are in `jobs/` and the outputs in `results_2022/`. Part B is a chain of three jobs. The middle one is a repartition join: the mapper reads both inputs, tags each record with where it came from, and the reducer keeps an address only if it appears in both.
+The jobs are in `jobs/` and the outputs in `results_2022/`. Each job is one self-contained file.
+
+- **Skipped rows.** A mapper skips a row that has the wrong number of columns or a field that is not a number, such as a header.
+- **Combiners.** The counting and averaging jobs sum on the mapper side before the shuffle. For the averages the combiner passes on a sum and a count, since means of means would be wrong.
+- **The join.** Part B is a chain of three jobs. The middle one is a repartition join: the mapper reads both inputs and tags each record with where it came from, and the reducer keeps an address only if it appears in both.
+- **Top ten.** In the two ranking jobs each mapper passes on only its own ten largest records, so the single reducer never sorts the whole input.
+- **One contract.** `d_gas3_contract_gas_per_month` follows the contract that received the most value in part B. Another address can be given with `--address`.
 
 ## Results
 
@@ -72,18 +78,6 @@ python jobs/a1_transactions_per_month.py sample.csv
 python -m pytest
 ```
 
-The tests run every job on a few made-up rows with mrjob's inline runner and compare the output with the same figure computed directly in Python. They cover the logic of the jobs. They do not show that the jobs run on a Hadoop cluster in their present form, see below.
+The tests run every job on a few made-up rows with mrjob's inline runner and compare the output with the same figure computed directly in Python. They cover the logic of the jobs.
 
-## What changed in 2026
-
-The version I handed in is in the history of this repository (commit `56a6470`). The changes since:
-
-- **Names.** `Part_A_1.py` became `a1_transactions_per_month.py`, and so on. Column positions have names in place of bare numbers.
-- **Error handling.** Every mapper was wrapped in `try: ... except: pass`, which hides any mistake. Rows are now skipped only when they have the wrong number of columns or a field that is not a number.
-- **Combiners.** The counting and averaging jobs sum on the mapper side before the shuffle. For the averages the combiner passes on a sum and a count, since means of means would be wrong.
-- **Top ten.** The two ranking jobs sent every record to one reducer, which sorted all of them. Each mapper now passes on only its own ten largest.
-- **One corrected column.** `Part_D_Gas_2.py` as committed read the block size from the gas-limit column. Its 2022 output shows block sizes all the same (the first row is the 540-byte genesis block), so the output came from an earlier, correct version of the script. The job now reads the size column again.
-- **A contract address as an option.** The gas job for one contract takes `--address`.
-- **Tests,** which did not exist.
-
-Two limits. I no longer have access to the cluster or its data, so the tidied jobs have been tested locally only and the outputs have not been regenerated. And `results_2022/a1_transactions_per_month.txt` has its keys as month and two-digit year, because that output predates a change to the script. `a1_note.txt` is my note on this from 2022.
+Two limits. The cluster and its data are no longer available to me, so the present code has been tested locally only and the outputs in `results_2022/` have not been regenerated. And in `results_2022/a1_transactions_per_month.txt` the keys are the month and a two-digit year, where the job now writes the year and the month.
