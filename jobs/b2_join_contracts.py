@@ -1,39 +1,54 @@
-# -*- coding: utf-8 -*-
+"""Part B2: keep only the addresses that are smart contracts.
+
+A repartition join of two inputs on the address:
+
+  contracts (address, is_erc20, is_erc721, block_number, block_timestamp),
+            comma separated
+  the output of b1_value_per_address.py ("address" <tab> total value)
+
+The mapper tells the two apart by their layout and tags each record with
+its source. The reducer emits an address only if it appeared in both.
+
+Output: contract address -> total value received
+"""
 from mrjob.job import MRJob
 
-class Part_B_2(MRJob):
+N_CONTRACT_FIELDS = 5
+FROM_CONTRACTS = 1
+FROM_TOTALS = 2
+
+
+class JoinContracts(MRJob):
+
+    JOBCONF = {"mapreduce.job.reduces": "3"}
 
     def mapper(self, _, line):
-        
-            if len(line.split(",")) == 5:
+        contract_fields = line.split(",")
+        total_fields = line.split("\t")
 
-                fields = line.split(",")
-                address = fields[0]
-                yield (address, (None, 1))
+        if len(contract_fields) == N_CONTRACT_FIELDS:
+            yield contract_fields[0], (None, FROM_CONTRACTS)
 
+        elif len(total_fields) == 2:
+            address = total_fields[0].strip('"')
+            try:
+                value = int(total_fields[1])
+            except ValueError:
+                return
+            yield address, (value, FROM_TOTALS)
 
-            elif len(line.split("\t")) == 2:
+    def reducer(self, address, records):
+        is_contract = False
+        total = 0
+        for value, source in records:
+            if source == FROM_CONTRACTS:
+                is_contract = True
+            else:
+                total += value
 
-                fields = line.split("\t")
-                address = fields[0][1:-1]
-                value = int(fields[1])
-                yield (address, (value, 2))
+        if is_contract and total != 0:
+            yield address, total
 
-    def reducer(self, address, values):
-
-        flag = False
-        value = 0
-
-        for i in values:
-            if i[1] == 1:
-                flag = True
-            elif i[1] == 2:
-                value += int(i[0])
-
-        if flag and value != 0:
-            yield (address, value)
 
 if __name__ == "__main__":
-
-	Part_B_2.JOBCONF = {"mapreduce.job.reduces" : "3"}
-	Part_B_2.run()
+    JoinContracts.run()

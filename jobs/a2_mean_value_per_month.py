@@ -1,35 +1,48 @@
-# -*- coding: utf-8 -*-
-from mrjob.job import MRJob
+"""Part A2: mean value of a transaction per month, in Wei.
+
+Input:  transactions (block_number, from_address, to_address, value, gas,
+        gas_price, block_timestamp)
+Output: [year, month] -> mean value
+"""
 import time
 
-class Part_A_2(MRJob):
+from mrjob.job import MRJob
+
+N_FIELDS = 7
+VALUE = 3
+TIMESTAMP = 6
+
+
+class MeanValuePerMonth(MRJob):
+
+    JOBCONF = {"mapreduce.job.reduces": "3"}
 
     def mapper(self, _, line):
-        
+        fields = line.split(",")
+        if len(fields) != N_FIELDS:
+            return
         try:
-            fields = line.split(",")
-            if len(fields) == 7:
-                date = time.gmtime(int(fields[6]))
-                value_transaciton = int(fields[3])
-                date_2 = (time.strftime("%Y", date), 
-                         time.strftime("%m", date))
-                yield (date_2, (value_transaciton, 1))
-                
-        except:
-            pass
+            stamp = time.gmtime(int(fields[TIMESTAMP]))
+            value = int(fields[VALUE])
+        except ValueError:  # header or damaged row
+            return
+        yield (time.strftime("%Y", stamp), time.strftime("%m", stamp)), (value, 1)
 
-    def reducer(self, date, value):
-        
-        total_value = 0
-        count = 0
+    def combiner(self, month, pairs):
+        # A mean cannot be combined, a sum and a count can.
+        total, count = 0, 0
+        for value, n in pairs:
+            total += value
+            count += n
+        yield month, (total, count)
 
-        for i in value:
-            total_value += i[0]
-            count += i[1]
+    def reducer(self, month, pairs):
+        total, count = 0, 0
+        for value, n in pairs:
+            total += value
+            count += n
+        yield month, total / count
 
-        mean_value = total_value / count
-        yield (date, mean_value)
 
 if __name__ == "__main__":
-    Part_A_2.JOBCONF = {"mapreduce.job.reduces" : "3"}
-    Part_A_2.run()
+    MeanValuePerMonth.run()

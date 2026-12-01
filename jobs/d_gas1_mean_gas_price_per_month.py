@@ -1,34 +1,47 @@
-from mrjob.job import MRJob
+"""Part D, gas 1: mean gas price per month, in Wei.
+
+Input:  transactions (block_number, from_address, to_address, value, gas,
+        gas_price, block_timestamp)
+Output: [year, month] -> mean gas price
+"""
 import time
 
-class Part_D_Gas_1(MRJob):
-    
+from mrjob.job import MRJob
+
+N_FIELDS = 7
+GAS_PRICE = 5
+TIMESTAMP = 6
+
+
+class MeanGasPricePerMonth(MRJob):
+
+    JOBCONF = {"mapreduce.job.reduces": "3"}
+
     def mapper(self, _, line):
-        
+        fields = line.split(",")
+        if len(fields) != N_FIELDS:
+            return
         try:
-            fields = line.split(",")
-            if len(fields) == 7:
-                date = time.gmtime(int(fields[6]))
-                date_2 = (time.strftime("%Y", date), 
-                          time.strftime("%m", date))
-                gas = float(fields[5])
-                yield(date_2, (gas,1))
-                
-        except:
-            pass
+            stamp = time.gmtime(int(fields[TIMESTAMP]))
+            gas_price = int(fields[GAS_PRICE])
+        except ValueError:  # header or damaged row
+            return
+        yield (time.strftime("%Y", stamp), time.strftime("%m", stamp)), (gas_price, 1)
 
-    def reducer (self, date, gas):
-        
-        total_gas = 0
-        count = 0
+    def combiner(self, month, pairs):
+        total, count = 0, 0
+        for gas_price, n in pairs:
+            total += gas_price
+            count += n
+        yield month, (total, count)
 
-        for i in gas:
-            total_gas += i[0]
-            count += i[1]
+    def reducer(self, month, pairs):
+        total, count = 0, 0
+        for gas_price, n in pairs:
+            total += gas_price
+            count += n
+        yield month, total / count
 
-        mean_gas = total_gas / count
-        yield (date, mean_gas)
 
 if __name__ == "__main__":
-    Part_D_Gas_1.JOBCONF = {"mapreduce.job.reduces" : "3"}
-    Part_D_Gas_1.run()
+    MeanGasPricePerMonth.run()

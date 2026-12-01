@@ -1,25 +1,37 @@
-# -*- coding: utf-8 -*-
-from mrjob.job import MRJob
+"""Part A1: number of transactions per month.
+
+Input:  transactions (block_number, from_address, to_address, value, gas,
+        gas_price, block_timestamp)
+Output: [year, month] -> number of transactions
+"""
 import time
 
-class Part_A_1(MRJob):
+from mrjob.job import MRJob
+
+N_FIELDS = 7
+TIMESTAMP = 6
+
+
+class TransactionsPerMonth(MRJob):
+
+    JOBCONF = {"mapreduce.job.reduces": "3"}
 
     def mapper(self, _, line):
-        
+        fields = line.split(",")
+        if len(fields) != N_FIELDS:
+            return
         try:
-            fields = line.split(",")
-            if len(fields) == 7:
-                date = time.gmtime(int(fields[6]))
-                date_2 = (time.strftime("%Y", date), 
-                          time.strftime("%m", date))
-                yield(date_2, 1)
-                
-        except:
-            pass
+            stamp = time.gmtime(int(fields[TIMESTAMP]))
+        except ValueError:  # header or damaged row
+            return
+        yield (time.strftime("%Y", stamp), time.strftime("%m", stamp)), 1
+
+    def combiner(self, month, counts):
+        yield month, sum(counts)
 
     def reducer(self, month, counts):
-        yield(month, sum(counts))
+        yield month, sum(counts)
+
 
 if __name__ == "__main__":
-    Part_A_1.JOBCONF = {"mapreduce.job.reduces" : "3"}
-    Part_A_1.run()
+    TransactionsPerMonth.run()

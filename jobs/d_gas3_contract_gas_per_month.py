@@ -1,37 +1,58 @@
-from mrjob.job import MRJob
+"""Part D, gas 3: gas sent to one contract per month.
+
+By default the contract is the one that received the most value in part B.
+Another address can be given with --address.
+
+Input:  transactions (block_number, from_address, to_address, value, gas,
+        gas_price, block_timestamp)
+Output: [year, month] -> [number of transactions, total gas, mean gas]
+"""
 import time
 
-class Part_D_Gas_3(MRJob):
-    
+from mrjob.job import MRJob
+
+N_FIELDS = 7
+TO_ADDRESS = 2
+GAS = 4
+TIMESTAMP = 6
+
+TOP_CONTRACT = "0xaa1a6e3e6ef20068f7f8d8c835d2d22fd5116444"
+
+
+class ContractGasPerMonth(MRJob):
+
+    JOBCONF = {"mapreduce.job.reduces": "10"}
+
+    def configure_args(self):
+        super().configure_args()
+        self.add_passthru_arg("--address", default=TOP_CONTRACT,
+                              help="contract address to follow")
+
     def mapper(self, _, line):
-        
+        fields = line.split(",")
+        if len(fields) != N_FIELDS or fields[TO_ADDRESS] != self.options.address:
+            return
         try:
-            fields = line.split(",")
-            if len(fields) == 7:
-                address = fields[2]
-                date = time.gmtime(int(fields[6]))
-                gas = int(fields[4])
-                date_2 = (time.strftime("%Y", date), 
-                          time.strftime("%m", date))
-                #this is the address of the most valuable smart contract
-                if address == "0xaa1a6e3e6ef20068f7f8d8c835d2d22fd5116444":
-                    yield(date_2, (gas, 1))
+            stamp = time.gmtime(int(fields[TIMESTAMP]))
+            gas = int(fields[GAS])
+        except ValueError:  # damaged row
+            return
+        yield (time.strftime("%Y", stamp), time.strftime("%m", stamp)), (gas, 1)
 
-        except:
-            pass
+    def combiner(self, month, pairs):
+        total, count = 0, 0
+        for gas, n in pairs:
+            total += gas
+            count += n
+        yield month, (total, count)
 
-    def reducer(self, date, gas):
+    def reducer(self, month, pairs):
+        total, count = 0, 0
+        for gas, n in pairs:
+            total += gas
+            count += n
+        yield month, (count, total, total / count)
 
-        total_gas = 0
-        month_transactions = 0
-
-        for i in gas:
-            total_gas += i[0]
-            month_transactions += i[1]
-
-        mean_gas = total_gas / month_transactions
-        yield (date, (month_transactions, total_gas, mean_gas))
 
 if __name__ == "__main__":
-    Part_D_Gas_3.JOBCONF = {"mapreduce.job.reduces" : "10"}
-    Part_D_Gas_3.run()
+    ContractGasPerMonth.run()
